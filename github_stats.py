@@ -2,7 +2,7 @@
 
 import asyncio
 import os
-from typing import Dict, List, Optional, Set, Tuple, Any, cast
+from typing import Dict, List, Optional, Set, Tuple, Any, Union, cast
 
 import aiohttp
 import requests
@@ -65,12 +65,14 @@ class Queries(object):
                     return result
         return dict()
 
-    async def query_rest(self, path: str, params: Optional[Dict] = None) -> Dict:
+    async def query_rest(
+        self, path: str, params: Optional[Dict] = None
+    ) -> Union[Dict, List]:
         """
         Make a request to the REST API
         :param path: API path to query
         :param params: Query parameters to be passed to the API
-        :return: deserialized REST JSON output
+        :return: deserialized REST JSON output, or an empty dict for no content
         """
 
         for _ in range(60):
@@ -88,6 +90,8 @@ class Queries(object):
                         headers=headers,
                         params=tuple(params.items()),
                     )
+                if r_async.status == 204:
+                    return dict()
                 if r_async.status == 202:
                     # print(f"{path} returned 202. Retrying...")
                     print(f"A path returned 202. Retrying...")
@@ -106,6 +110,8 @@ class Queries(object):
                         headers=headers,
                         params=tuple(params.items()),
                     )
+                    if r_requests.status_code == 204:
+                        return dict()
                     if r_requests.status_code == 202:
                         print(f"A path returned 202. Retrying...")
                         await asyncio.sleep(2)
